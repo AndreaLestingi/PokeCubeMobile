@@ -1,114 +1,91 @@
-# M2a — proposta login, non ancora validata
+# M2-002 � flusso launcher (proposta da validare)
 
-P0 approvato dall'owner in .team/DECISIONS.md. Solo login: nessun join,
-NeoForge, asset, runtime Java o misura di prestazioni. Implementazione originale.
-Nessun commit, push, dispatch, installazione o spesa eseguiti.
+P0 approvato secondo la nota M2-001 ereditata. Implementazione Swift originale;
+nessuna modifica Entra richiesta, nessun runtime Java o claim di prestazioni.
 
-## Contratto e fonti
+## Flusso finale
 
-Fonti consultate il 2026-12-18:
-- [Microsoft device flow](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-device-code).
-- [RFC 8628](https://www.rfc-editor.org/rfc/rfc8628): polling e slow_down.
-- [RFC 7636](https://www.rfc-editor.org/rfc/rfc7636): S256 e vettore appendice B.
-- [Minecraft Wiki](https://minecraft.wiki/w/Microsoft_authentication):
-  descrizione comunitaria del protocollo, non una garanzia ufficiale di supporto.
-  Nessun codice copiato. I dettagli Xbox/Minecraft richiedono conferma nel run reale.
+- GET https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize:
+  response_type=code, client_id da POKECUBE_ENTRA_CLIENT_ID,
+  scope=XboxLive.signin offline_access, state, PKCE S256.
+- Redirect predefinito: https://login.microsoftonline.com/common/oauth2/nativeclient.
+  Parser puro: controlla URL, state, duplicati e frammenti; restituisce code oppure
+  errore tipizzato. Il chiamante conserva e consuma state/verifier una sola volta.
+- POST https://login.microsoftonline.com/consumers/oauth2/v2.0/token form encoded:
+  client_id, scope, redirect_uri; grant_type=authorization_code con code e
+  code_verifier opzionale, oppure grant_type=refresh_token con refresh_token.
+  Restituisce access token e refresh token opzionale (anche ruotato) solo in memoria.
+- POST https://user.auth.xboxlive.com/user/authenticate: AuthMethod RPS,
+  SiteName user.auth.xboxlive.com, RpsTicket d=<access token>,
+  RelyingParty http://auth.xboxlive.com, TokenType JWT.
+- POST https://xsts.auth.xboxlive.com/xsts/authorize: SandboxId RETAIL,
+  UserTokens [XBL token], RelyingParty rp://api.minecraftservices.com/, TokenType JWT.
+- POST https://api.minecraftservices.com/authentication/login_with_xbox:
+  identityToken XBL3.0 x=<uhs>;<XSTS token>.
+- GET https://api.minecraftservices.com/minecraft/profile con Bearer Minecraft:
+  id 32 hex e name non vuoto. Output: solo primi otto caratteri UUID.
+- EXTRA opzionale: GET https://api.minecraftservices.com/entitlements/mcstore,
+  checkEntitlements=true richiede game_minecraft. Non richiesto dal live harness.
+  Device flow precedente resta alternativa nella libreria, con test sintetici;
+  non richiede configurazione Entra per compilazione/test e non viene usato dal CLI.
 
-Base Microsoft: https://login.microsoftonline.com/consumers/oauth2/v2.0
-POST /devicecode: form client_id, scope=XboxLive.signin; risposta device_code,
-user_code, verification_uri, expires_in, interval (default 5).
-POST /token: form client_id, device_code,
-grant_type=urn:ietf:params:oauth:grant-type:device_code; risposta access_token.
-Nessun offline_access, refresh o client secret: non necessari per questa sessione.
-GET /authorize: client_id, redirect_uri, response_type=code, scope,
-state, code_challenge, code_challenge_method=S256. Solo costruzione URL e parsing
-callback in questo task; scambio authorization code e UI iOS fuori scope.
+## Errori e protezioni
 
-| Endpoint HTTPS | Richiesta JSON / autorizzazione | Risposta utilizzata |
-|---|---|---|
-| user.auth.xboxlive.com/user/authenticate | Properties: AuthMethod=RPS, SiteName=user.auth.xboxlive.com, RpsTicket=d=ACCESS_TOKEN; RelyingParty=http://auth.xboxlive.com; TokenType=JWT | Token |
-| xsts.auth.xboxlive.com/xsts/authorize | Properties: SandboxId=RETAIL, UserTokens=[Token]; RelyingParty=rp://api.minecraftservices.com/; TokenType=JWT | Token, DisplayClaims.xui[0].uhs |
-| api.minecraftservices.com/authentication/login_with_xbox | identityToken=XBL3.0 x=UHS;XSTS_TOKEN | access_token |
-| api.minecraftservices.com/entitlements/mcstore | GET, Bearer Minecraft token | items[].name, richiede game_minecraft |
-| api.minecraftservices.com/minecraft/profile | GET, stesso Bearer | id (32 hex), name non vuoto |
-
-Il relying party Xbox con prefisso http è un identificatore, non una richiesta HTTP.
-Il profilo e l'entitlement entrambi validi costituiscono successo; non attestano
-una licenza perpetua né la possibilità di entrare in un server.
-
-| Errore | Comportamento |
+| Condizione | Risultato |
 |---|---|
-| authorization_pending | attende ancora interval |
-| slow_down | aggiunge 5 secondi permanentemente |
-| expired_token / scadenza locale | termina expired |
-| access_denied / authorization_declined | termina denied |
-| XSTS 2148916233 | account Xbox assente |
-| XSTS 2148916238 | account minore, requisiti famiglia |
-| XSTS 2148916227 | ban Xbox |
-| XSTS 2148916235 | restrizione geografica |
-| XSTS 2148916236 / 2148916237 | verifica adulta richiesta |
-| altri XErr | errore tipizzato con codice numerico, senza messaggio remoto |
-| 401/403/404 | HTTP tipizzato; verificare account/allowlist/profilo |
-| 429/5xx | massimo tre retry, backoff esponenziale e jitter |
-| JSON invalido, campi mancanti, oltre 256 KiB | rifiuta risposta |
+| invalid_grant | invalidGrant (token scaduto/revocato o grant invalido) |
+| access_denied | denied |
+| altro errore OAuth | oauth, nessuna descrizione remota |
+| XErr 2148916233 | noAccount |
+| XErr 2148916235 | bannedOrUnavailableRegion |
+| XErr 2148916238 | familyRequired |
+| altri XErr | unknown |
+| profile 404 | noJavaProfile |
+| profile 401 | http(401) |
+| JSON invalido/campi mancanti | malformed |
+| body oltre 256 KiB | oversized |
+| 429/5xx | massimo tre retry, backoff con jitter e Retry-After |
 
-Retry-After supporta secondi e data HTTP. Se supera 60 secondi o è invalido
-si termina senza retry; non si anticipa il retry richiesto. Errori di trasporto
-terminano senza retry. Timeout richiesta 30 s, risorsa 60 s; job 20 minuti.
-Il controllo scadenza avviene prima del polling; una richiesta già iniziata
-può completarsi dopo la scadenza. Nessun rinnovo automatico.
+XErr resta disponibile come numero in AuthError.xsts; XboxFailure ne fornisce
+la classificazione. Retry-After secondi/data HTTP: massimo 60 s; header invalido
+oppure superiore al limite termina il retry. Timeout richiesta 30 s, risorsa 60 s.
+Sessione ephemeral, niente cache/cookie, redirect HTTP rifiutati, TLS di sistema.
+Nessun token persistito. add-mask viene emesso solo nel protocollo Actions;
+il CLI non stampa body o descrizioni remote. Nessuna garanzia di azzeramento delle
+String Swift in memoria. Nessuna UI/webview implementata.
 
-## Sicurezza e limiti
+## Handoff owner: CI e live opzionale
 
-Sessione ephemeral, niente cookie/cache persistenti, redirect HTTP rifiutati,
-trust TLS di sistema. Token in memoria: nessuna promessa di azzeramento sicuro
-delle copie String di Swift. Il callback mask registra device_code, token,
-user hash e identityToken prima di ogni possibile output applicativo.
-Il log applicativo non stampa mai risposte o descrizioni arbitrarie degli errori.
-login-log.py inoltra add-mask direttamente ad Actions senza salvarlo; persiste
-solo righe ammesse, poi grep impedisce upload di stringhe lunghe/JWT.
-Il codice utente resta visibile per consentire il login: non condividere il run
-durante la sessione. L'input workflow è un identificatore pubblico, non un secret:
-GitHub può conservarlo nei metadati del dispatch. Non inserire mai un client secret.
+1. Revisionare e pubblicare personalmente queste modifiche; nessun commit/push
+   o dispatch � stato eseguito dall'agente. Verificare quota/costi prima del run.
+2. Avviare Actions ? M2 manual login ? Run workflow sulla revisione approvata.
+   Senza secret, test offline e build devono passare; il live viene saltato con notice.
+3. Solo per il live: il refresh token � una credenziale OAuth che consente di
+   ottenere nuovi access token senza un nuovo login. Usare un token ottenuto dal
+   proprio launcher autorizzato per lo stesso client/account e offline_access.
+   Non inserirlo in chat, argomenti CLI, file o codice.
+4. Settings ? Secrets and variables ? Actions ? New repository secret:
+   POKECUBE_REFRESH_TOKEN e POKECUBE_ENTRA_CLIENT_ID. Entrambi sono opzionali;
+   nessuno � stato creato dall'agente. Non occorre cambiare la registrazione Entra.
+5. Ripetere il dispatch. Il CLI legge --refresh-token-env POKECUBE_REFRESH_TOKEN,
+   esegue refresh ? XBL ? XSTS ? Minecraft ? profile. Atteso profile ok: 8 hex.
+   Il token ruotato non viene salvato: non usare il run come archivio credenziali.
+6. Dopo il test eliminare i secret dal repository; questo NON revoca il token.
+   Revocare il consenso dell'app dalle autorizzazioni dell'account Microsoft e
+   usare la funzione di disconnessione globale nelle impostazioni di sicurezza.
+   La propagazione pu� non essere immediata; verificare che un successivo refresh
+   venga rifiutato. Potrebbe essere necessario autorizzare nuovamente il launcher.
+7. Annotare URL run, SHA, versione Swift/Xcode, exit code e risultati reali.
 
-PKCE genera 32 byte con SecRandomCopyBytes, SHA256 e base64url. Il chiamante
-deve conservare verifier/state in memoria per una sola transazione e consumarli
-una sola volta. Redirect esatto, state obbligatorio, parametri duplicati rifiutati.
-Nessuna ASWebAuthenticationSession implementata. Nessuna interfaccia Java,
-reflection, class-loading o JNI coinvolta.
+## Evidenza e limiti
 
-## Handoff owner
-
-1. Verificare quota gratuita e assenza di spese autorizzate prima di eseguire CI.
-2. Entra: abilitare Allow public client flows e supporto account Microsoft
-   personali; allowlist Mojang dichiarata già concessa dall'owner.
-   Per iOS futuro registrare piattaforma mobile/desktop e redirect esatto scelto
-   dall'app con relativo URL scheme; non usare un client secret.
-3. Rivedere e pubblicare personalmente il branch. Il workflow M1 esistente
-   esegue i test su push che modifica client/. M2 resta esclusivamente dispatch.
-4. Rendere disponibile il workflow sul default branch dopo review, poi
-   Actions → M2 manual login → Run workflow → branch revisionato → client_id.
-5. Aprire lo step Browser login. Inserire il codice mostrato su
-   https://microsoft.com/link dal proprio browser e autenticarsi con l'account
-   personale proprietario di Minecraft Java. Non inviare token alla chat.
-6. Successo atteso: test offline verdi, entitlement yes, profile ok: seguito da
-   otto caratteri, job verde e solo artifact m2-login-sanitized.
-7. Registrare URL run, SHA, versioni Swift/Xcode, exit code ed esito effettivo.
-   Finché manca quel run, M2 NON accettato.
-
-## Verifiche locali
-
-Windows PowerShell; Swift e Python non trovati nel PATH tramite Get-Command.
-Nessuna compilazione o esecuzione Swift dichiarata. Revisione statica manuale.
-Fixture sintetiche XCTest: catena riuscita, pending/slow_down, scadenza,
-rifiuto, XSTS, no-entitlement, JSON invalido, body sovradimensionato,
-Retry-After, PKCE e callback. Nessuna rete nei test.
-Primo tentativo di scrittura rifiutato dal parser JavaScript dello strumento:
-nessun comando eseguito; ripetuto tramite apply_patch.
-Comando finale e risultato git diff --check registrati nell'handoff.
-Limiti aperti: compilazione Swift, disponibilità Xcode sul runner,
-compatibilità effettiva device flow con l'app allowlisted e policy account,
-trasporto URLSession e filtro Python ancora da eseguire su macOS.
-
-## Evidenza CI (lead)
-Run https://github.com/AndreaLestingi/PokeCubeMobile/actions/runs/50398842024 (main, b66f8cb, macos-15): `Tests run=16; failed=0; swift exit=0` (8 M1 + 8 auth). Login dal vivo NON ancora eseguito.
+Windows PowerShell: Get-Command swift -ErrorAction SilentlyContinue non restituisce
+un eseguibile; nessuna compilazione/test Swift eseguiti localmente. Revisione
+statica del codice. git diff --check iniziale exit 1 per riga vuota EOF, corretta.
+I test sintetici coprono grant/refresh, OAuth errors, RFC7636 appendix B,
+authorize/nativeclient, state errato/error/code mancante, XBL/XSTS, XErr,
+Minecraft/profile 200/404/401, JSON malformato, dimensione body e Retry-After.
+Nessuna rete nei test. Il run precedente M2-001 (16 test verdi) non valida M2-002.
+Accettazione M2-002 ancora pendente: serve un vero run CI della nuova revisione.
+Live, compatibilit� account e policy Microsoft/Xbox non ancora verificati.
+Reflection, class loading, JNI e AOT/interprete non coinvolti in questo task.

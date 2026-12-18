@@ -18,8 +18,14 @@ import Darwin
         mask(id)
         do {
             let client = AuthClient(transport: SecureTransport(), mask: mask)
-            let prefix = try await client.login(clientID: id) { print("device code: " + $0 + " at https://microsoft.com/link") }
-            print("entitlement yes")
+            let args = CommandLine.arguments
+            guard args.count == 3, args[1] == "--refresh-token-env",
+                  let refresh = ProcessInfo.processInfo.environment[args[2]], !refresh.isEmpty else {
+                print("login failed: missing configuration"); exit(1)
+            }
+            let tokens = try await client.refresh(clientID: id, refreshToken: refresh)
+            let prefix = try await client.minecraft(tokens.accessToken)
+
             print("profile ok: " + prefix)
         } catch {
             // Never render upstream messages, URLs, response bodies or arbitrary Error descriptions.
