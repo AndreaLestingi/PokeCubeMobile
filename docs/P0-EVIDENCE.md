@@ -27,3 +27,36 @@ Stato INCOMPLETO. Branch osservato: agent/p0-001. Nessun commit/push, delega, in
 Le versioni nelle fonti online non sono versioni testate. Prezzi USD indicativi alla data di ricerca, non preventivi; prezzo regionale AWS e quota GitHub dell'owner non disponibili. Nessun benchmark inventato. I comandi remoti sono una procedura da validare, con placeholder espliciti, non una pipeline pronta certificata.
 
 Handoff: owner sceglie provider e autorizza budget/accesso; seguire DEVELOPMENT.md, registrare ogni exit code e raccogliere build.log, console Hello World, screenshot e xcresult. Poi validazione owner prima di qualsiasi prodotto. Un eventuale workflow GitHub richiede autorizzazione di scope per .github/, attualmente non consentito.
+
+## P0-002 — 2026-12-18, handoff CI
+
+Stato INCOMPLETO: nessun run eseguito, URL non disponibile. Branch agent/p0-002,
+base b66aac4. Letti AGENTS.md, ruolo e task. Ancestry P0-001 verificata con
+`git merge-base --is-ancestor agent/p0-001 HEAD`, exit 0.
+Questa sezione aggiorna P0-002; le sezioni precedenti sono storico P0-001.
+
+Preparati workflow manuale, Hello World SwiftUI originale, UI test XCTest e
+progetto generato con XcodeGen 2.44.1. Versioni proposte, NON testate:
+macos-15, Xcode 16.4, runtime iOS 18.5; actions fissate a SHA.
+DEVELOPER_DIR seleziona Xcode, xcode-select -p verifica senza sudo.
+Fonti consultate il 2026-12-18:
+- https://raw.githubusercontent.com/actions/runner-images/main/images/macos/macos-15-Readme.md
+- https://github.com/yonaskolb/XcodeGen/releases/tag/2.44.1
+
+Test locali reali, PowerShell 5.1.26100.10248:
+- `& 'C:/Program Files/Git/usr/bin/bash.exe' -n examples/hello-ios/prove.sh`: exit 0 (Git Bash, non WSL; sola sintassi).
+- `git diff --check`: exit 0.
+- Ricerca iniziale examples/project.yml: exit 1 perché ancora assente.
+- Primo tentativo patch del presente documento: contesto non trovato; nessuna modifica applicata.
+
+Build/launch/log app/screenshot/UI test: NON ESEGUITI. Nessun risultato inventato.
+Nessun commit, push, dispatch, installazione, delega o spesa. Solo percorsi ammessi.
+Limiti: progetto e Swift non compilati; runner label mutabile; archivio XcodeGen
+fissato a release con hash registrato nel run, non verificato preventivamente.
+Artefatti mancanti dopo errori precoci sono dichiarati mancanti, non successi.
+
+Owner: seguire examples/hello-ios/README.md, verificare quota gratuita e blocco
+spesa prima di push/dispatch manuali. Fermarsi se serve pagamento. Dopo il run
+registrare qui URL, commit, versioni effettive ed exit-codes.txt; verificare build,
+launch, marker P0_HELLO_WORLD, screenshot e xcresult. Nessun retry automatico.
+Accettazione ancora bloccata dal run reale e dalla validazione owner.
