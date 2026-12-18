@@ -1,6 +1,6 @@
-# M2B-001 — Join the owner's dev server (online-mode) and decode one chunk
-Role: runtime-engineer
-Note: P1 milestone M2b. Builds on client/ (PokeCubeProtocol, PokeCubeAuth) already on main. Original Swift code, no copied tables/code, no Pixelmon/NeoForge-mod logic (this task targets a server WITHOUT mods; Pixelmon is a later milestone M3+).
+# M2B-002 — Join the owner's dev server (online-mode) and decode one chunk
+Role: ios-engineer
+Note: P1 milestone M2b, reassigned to the Claude worker (ios-engineer) by the owner because the Codex usage limit was reached (retry of M2B-001, which produced no work). Builds on client/ (PokeCubeProtocol, PokeCubeAuth) already on main. Original Swift code, no copied tables/code, no Pixelmon/NeoForge-mod logic (this task targets a server WITHOUT mods; Pixelmon is a later milestone M3+).
 Goal: a harness `pokecube-join` that logs in with the existing auth chain, connects over TCP to the owner's dev server (Minecraft 1.21.1, protocol 767, NeoForge 21.1.248 without mods, online-mode=true, whitelist), completes the online login (RSA public-key encryption of shared secret and verify token via the system Security framework, AES/CFB8 stream from client/ code, Mojang session join), handles compression, finishes the configuration phase, enters play, keeps the connection alive, receives chunk data and decodes ONE chunk, then disconnects cleanly. Prove it in CI with a manual run against the owner's server.
 Allowed paths: client/, .github/workflows/m2b-join.yml, docs/protocol/M2b-notes.md. Nothing else.
 Protocol work (read public sources, record URL/date/license/what used in M2b-notes.md, cross-check IDs against at least two sources, flag disagreements):
