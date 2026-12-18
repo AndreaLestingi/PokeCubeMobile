@@ -14,7 +14,7 @@ final class ServerAuthTests: XCTestCase {
         XCTAssertEqual(ServerHash.signedHex([0x80] + [UInt8](repeating: 0, count: 19)), "-8" + String(repeating: "0", count: 39))
         XCTAssertEqual(ServerHash.signedHex([0x7F] + [UInt8](repeating: 0xFF, count: 19)), "7f" + String(repeating: "f", count: 38))
         XCTAssertEqual(ServerHash.signedHex([0x00, 0x00, 0x0A] + [UInt8](repeating: 0, count: 17)), "a" + String(repeating: "0", count: 34))
-        XCTAssertEqual(ServerHash.signedHex([0xFF, 0x00] + [UInt8](repeating: 0, count: 18)), "-1" + String(repeating: "0", count: 36))
+        XCTAssertEqual(ServerHash.signedHex([0xFF, 0x00] + [UInt8](repeating: 0, count: 18)), "-1" + String(repeating: "0", count: 38))  // two's complement of FF00..00 is 2^152
     }
     func testServerHashInputOrder() throws {
         let secret = [UInt8](0..<16), key: [UInt8] = [1, 2, 3]
