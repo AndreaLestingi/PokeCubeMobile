@@ -1,0 +1,30 @@
+name: M1 offline protocol tests
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'client/**'
+      - '.github/workflows/m1-protocol-tests.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 15
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Offline Swift tests
+        shell: bash
+        run: bash client/test.sh
+      - name: Preserve test log
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: m1-tests-${{ github.run_id }}-${{ github.run_attempt }}
+          path: client/swift-test.log
+          retention-days: 7
+          if-no-files-found: error
