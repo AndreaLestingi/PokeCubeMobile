@@ -219,6 +219,10 @@ public final class AuthClient {
         throw AuthError.expired
     }
     public func minecraft(_ microsoftToken: String, checkEntitlements: Bool = false) async throws -> String {
+        try await minecraftSession(microsoftToken, checkEntitlements: checkEntitlements).shortID
+    }
+    /// Full session for server joins. The access token stays in memory only.
+    public func minecraftSession(_ microsoftToken: String, checkEntitlements: Bool = false) async throws -> MinecraftSession {
         let xbox = try await checked(request("https://user.auth.xboxlive.com/user/authenticate",
             ["Properties": ["AuthMethod": "RPS", "SiteName": "user.auth.xboxlive.com", "RpsTicket": "d=" + microsoftToken],
              "RelyingParty": "http://auth.xboxlive.com", "TokenType": "JWT"]))
@@ -243,8 +247,8 @@ public final class AuthClient {
         guard profileReply.status == 200 else { throw AuthError.http(profileReply.status) }
         let profile = try Self.object(profileReply)
         let id = try string(profile, "id")
-        _ = try string(profile, "name")
+        let name = try string(profile, "name")
         guard id.range(of: "^[a-fA-F0-9]{32}$", options: .regularExpression) != nil else { throw AuthError.malformed }
-        return String(id.prefix(8))
+        return MinecraftSession(accessToken: token, profileID: id.lowercased(), name: name)
     }
 }
