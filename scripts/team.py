@@ -155,7 +155,7 @@ def run(args):
         try:
             with log.open("w", encoding="utf-8") as file:
                 proc = subprocess.Popen(command(provider, model, prompt, readonly),
-                    cwd=target, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                    cwd=target, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                     text=True, encoding="utf-8", errors="replace", bufsize=1)
                 try:
                     for line in proc.stdout:
