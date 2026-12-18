@@ -109,3 +109,6 @@ Comando finale e risultato git diff --check registrati nell'handoff.
 Limiti aperti: compilazione Swift, disponibilità Xcode sul runner,
 compatibilità effettiva device flow con l'app allowlisted e policy account,
 trasporto URLSession e filtro Python ancora da eseguire su macOS.
+
+## Evidenza CI (lead)
+Run https://github.com/AndreaLestingi/PokeCubeMobile/actions/runs/50398842024 (main, b66f8cb, macos-15): `Tests run=16; failed=0; swift exit=0` (8 M1 + 8 auth). Login dal vivo NON ancora eseguito.
