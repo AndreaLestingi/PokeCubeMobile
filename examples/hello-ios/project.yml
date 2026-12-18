@@ -1,0 +1,35 @@
+name: P0Hello
+options:
+  minimumXcodeGenVersion: 2.44.1
+settings:
+  base:
+    IPHONEOS_DEPLOYMENT_TARGET: '18.0'
+    SWIFT_VERSION: '5.0'
+    CODE_SIGNING_ALLOWED: NO
+    GENERATE_INFOPLIST_FILE: YES
+targets:
+  P0Hello:
+    type: application
+    platform: iOS
+    sources: [Sources]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.pokecubemobile.p0hello
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+  P0HelloUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: P0Hello
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.pokecubemobile.p0hello.uitests
+schemes:
+  P0Hello:
+    build:
+      targets:
+        P0Hello: all
+        P0HelloUITests: [test]
+    test:
+      targets: [P0HelloUITests]
