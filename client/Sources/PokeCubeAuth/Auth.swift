@@ -5,6 +5,22 @@ import Security
 public enum AuthError: Error, Equatable {
     case malformed, oversized, transport, expired, denied, noEntitlement, invalidRedirect
     case http(Int), xsts(Int64)
+    case invalidGrant, oauth, noJavaProfile
+}
+public enum XboxFailure: Equatable {
+    case noAccount, bannedOrUnavailableRegion, familyRequired, unknown
+    public init(code: Int64) {
+        switch code {
+        case 2148916233: self = .noAccount
+        case 2148916235: self = .bannedOrUnavailableRegion
+        case 2148916238: self = .familyRequired
+        default: self = .unknown
+        }
+    }
+}
+public struct OAuthTokens {
+    public let accessToken: String
+    public let refreshToken: String?
 }
 public struct Reply {
     public let status: Int
@@ -52,15 +68,15 @@ public struct PKCE {
             .replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
     }
     public static func challenge(_ verifier: String) -> String { base64(Data(SHA256.hash(data: Data(verifier.utf8)))) }
-    public static func authorizationURL(clientID: String, redirect: String, state: String, verifier: String) throws -> URL {
+    public static func authorizationURL(clientID: String, redirect: String = AuthClient.nativeRedirect, state: String, verifier: String) throws -> URL {
         var parts = URLComponents(string: AuthClient.microsoft + "/authorize")
         parts?.queryItems = ["client_id": clientID, "redirect_uri": redirect, "state": state,
-            "response_type": "code", "scope": "XboxLive.signin", "code_challenge_method": "S256",
+            "response_type": "code", "scope": AuthClient.scope, "code_challenge_method": "S256",
             "code_challenge": challenge(verifier)].map { URLQueryItem(name: $0.key, value: $0.value) }
         guard !state.isEmpty, let url = parts?.url else { throw AuthError.invalidRedirect }
         return url
     }
-    public static func parse(_ callback: URL, redirect: URL, state: String) throws -> String {
+    public static func parse(_ callback: URL, redirect: URL = URL(string: AuthClient.nativeRedirect)!, state: String) throws -> String {
         guard var parts = URLComponents(url: callback, resolvingAgainstBaseURL: false),
               callback.fragment == nil, !state.isEmpty else { throw AuthError.invalidRedirect }
         let items = parts.queryItems ?? []
@@ -73,6 +89,8 @@ public struct PKCE {
     }
 }
 public final class AuthClient {
+    public static let nativeRedirect = "https://login.microsoftonline.com/common/oauth2/nativeclient"
+    public static let scope = "XboxLive.signin offline_access"
     public static let microsoft = "https://login.microsoftonline.com/consumers/oauth2/v2.0"
     let transport: HTTPTransport
     let mask: (String) -> Void
@@ -116,6 +134,7 @@ public final class AuthClient {
     func exchange(_ request: URLRequest) async throws -> Reply {
         for attempt in 0...3 {
             let reply = try await transport.send(request)
+            guard reply.data.count <= SecureTransport.limit else { throw AuthError.oversized }
             if reply.status != 429 && reply.status < 500 { return reply }
             guard attempt < 3 else { throw AuthError.http(reply.status) }
             var delay = pow(2.0, Double(attempt)) + Double.random(in: 0...1)
@@ -140,6 +159,34 @@ public final class AuthClient {
         }
         return object
     }
+    public func authorizationCode(clientID: String, code: String, verifier: String? = nil) async throws -> OAuthTokens {
+        var fields = ["grant_type": "authorization_code", "code": code]
+        if let verifier { fields["code_verifier"] = verifier; mask(verifier) }
+        mask(code)
+        return try await tokens(clientID: clientID, fields: fields)
+    }
+    public func refresh(clientID: String, refreshToken: String) async throws -> OAuthTokens {
+        mask(refreshToken)
+        return try await tokens(clientID: clientID, fields: ["grant_type": "refresh_token", "refresh_token": refreshToken])
+    }
+    private func tokens(clientID: String, fields: [String: String]) async throws -> OAuthTokens {
+        var body = fields
+        body["client_id"] = clientID; body["scope"] = Self.scope
+        body["redirect_uri"] = Self.nativeRedirect
+        let reply = try await exchange(request(Self.microsoft + "/token", body, form: true))
+        let object = try Self.object(reply)
+        if object["error"] != nil || reply.status != 200 {
+            switch object["error"] as? String {
+            case "invalid_grant": throw AuthError.invalidGrant
+            case "access_denied": throw AuthError.denied
+            default: throw AuthError.oauth
+            }
+        }
+        let access = try string(object, "access_token"); mask(access)
+        var refresh: String?
+        if object["refresh_token"] != nil { refresh = try string(object, "refresh_token"); mask(refresh!) }
+        return OAuthTokens(accessToken: access, refreshToken: refresh)
+    }
     public func login(clientID: String, showCode: (String) -> Void) async throws -> String {
         let started = now()
         let device = try await checked(request(Self.microsoft + "/devicecode", ["client_id": clientID, "scope": "XboxLive.signin"], form: true))
@@ -159,7 +206,7 @@ public final class AuthClient {
             let object = try Self.object(reply)
             if reply.status == 200 {
                 let token = try string(object, "access_token"); mask(token)
-                return try await minecraft(token)
+                return try await minecraft(token, checkEntitlements: true)
             }
             switch object["error"] as? String {
             case "authorization_pending": continue
@@ -171,7 +218,7 @@ public final class AuthClient {
         }
         throw AuthError.expired
     }
-    func minecraft(_ microsoftToken: String) async throws -> String {
+    public func minecraft(_ microsoftToken: String, checkEntitlements: Bool = false) async throws -> String {
         let xbox = try await checked(request("https://user.auth.xboxlive.com/user/authenticate",
             ["Properties": ["AuthMethod": "RPS", "SiteName": "user.auth.xboxlive.com", "RpsTicket": "d=" + microsoftToken],
              "RelyingParty": "http://auth.xboxlive.com", "TokenType": "JWT"]))
@@ -186,10 +233,15 @@ public final class AuthClient {
         let identity = "XBL3.0 x=" + hash + ";" + xstsToken; mask(identity)
         let mc = try await checked(request("https://api.minecraftservices.com/authentication/login_with_xbox", ["identityToken": identity]))
         let token = try string(mc, "access_token"); mask(token)
+        if checkEntitlements {
         let entitlements = try await checked(request("https://api.minecraftservices.com/entitlements/mcstore", bearer: token))
         guard let items = entitlements["items"] as? [[String: Any]] else { throw AuthError.malformed }
         guard items.contains(where: { ($0["name"] as? String) == "game_minecraft" }) else { throw AuthError.noEntitlement }
-        let profile = try await checked(request("https://api.minecraftservices.com/minecraft/profile", bearer: token))
+        }
+        let profileReply = try await exchange(request("https://api.minecraftservices.com/minecraft/profile", bearer: token))
+        if profileReply.status == 404 { throw AuthError.noJavaProfile }
+        guard profileReply.status == 200 else { throw AuthError.http(profileReply.status) }
+        let profile = try Self.object(profileReply)
         let id = try string(profile, "id")
         _ = try string(profile, "name")
         guard id.range(of: "^[a-fA-F0-9]{32}$", options: .regularExpression) != nil else { throw AuthError.malformed }
