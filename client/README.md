@@ -17,3 +17,17 @@ strings and UUIDs. `NBT` handles nameless roots with all twelve payload types;
 text uses validated modified-UTF8 byte arrays, preserving UTF-16 surrogate units.
 NBT compound ordering and duplicate names are retained; root TAG_End is rejected.
 See docs/protocol/M1-notes.md for exact limits, source audit and unverified work.
+
+## M2b join (pokecube-join)
+
+`PacketConnection` turns any `ByteStream` (TCP in the harness, scripted fakes in tests)
+into a packet stream with stream deframing, compression and AES/CFB8. `JoinClient`
+runs login (online mode: `ServerKey` RSA PKCS#1 v1.5 via Security.framework,
+`ServerHash` signed SHA-1, injected session-join closure), configuration (no known
+packs declared) and play until one chunk is decoded by `ChunkColumn.decode`.
+All packet ids live in `IDs767` (JoinPackets.swift). Nothing is rendered.
+
+`pokecube-join --refresh-token-env POKECUBE_REFRESH_TOKEN` reads
+`POKECUBE_ENTRA_CLIENT_ID`, `POKECUBE_SERVER_HOST`, `POKECUBE_SERVER_PORT` from the
+environment only and prints fixed-format lines; pipe it through `join-log.py`.
+See docs/protocol/M2b-notes.md.

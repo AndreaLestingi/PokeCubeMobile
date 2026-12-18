@@ -42,6 +42,27 @@ public indirect enum NBT: Equatable {
         try r.finish()
         return value
     }
+    /// Reads one nameless network NBT value embedded in a larger packet, with the same
+    /// depth/node policy as `decode`. A TAG_End root (network "no value") returns nil
+    /// only when `allowEmpty` is true. The value may not span more than 1 MiB.
+    public static func read(from r: inout WireReader, allowEmpty: Bool = false) throws -> NBT? {
+        var budget = 65536
+        let start = r.offset
+        let tag = try r.byte()
+        if tag == 0 {
+            guard allowEmpty else { throw ProtocolError.malformed }
+            return nil
+        }
+        let value = try decodePayload(&r, tag: tag, depth: 0, budget: &budget)
+        guard r.offset - start <= 1_048_576 else { throw ProtocolError.limit }
+        return value
+    }
+    /// Compound lookup by ASCII name; first match wins (duplicates are retained on decode).
+    public subscript(name: String) -> NBT? {
+        guard case let .compound(entries) = self else { return nil }
+        let key = Array(name.utf8)
+        return entries.first(where: { $0.name == key })?.value
+    }
     private static func charge(_ count: Int, _ budget: inout Int) throws {
         guard count >= 0, count <= budget else { throw ProtocolError.limit }
         budget -= count
