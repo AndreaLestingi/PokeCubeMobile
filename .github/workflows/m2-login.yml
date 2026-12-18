@@ -1,0 +1,53 @@
+name: M2 manual login
+on:
+  workflow_dispatch:
+    inputs:
+      client_id:
+        description: Public Entra application identifier
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  login:
+    runs-on: macos-15
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Offline tests and harness build
+        working-directory: client
+        run: |
+          swift --version
+          swift test --disable-automatic-resolution
+          swift build --disable-automatic-resolution --product pokecube-login
+      - name: Browser login
+        if: github.event_name == 'workflow_dispatch'
+        working-directory: client
+        env:
+          POKECUBE_ENTRA_CLIENT_ID: ${{ inputs.client_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -c 'import os; print("::add-mask::" + os.environ["POKECUBE_ENTRA_CLIENT_ID"].replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"))'
+          .build/debug/pokecube-login 2>&1 | python3 login-log.py
+      - name: Guard sanitized log
+        if: always()
+        working-directory: client
+        shell: bash
+        run: |
+          test -f login-sanitized.log
+          if grep -Eq 'eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|[A-Za-z0-9_+/=-]{40,}' login-sanitized.log; then
+            echo '::error::Sanitized log guard failed'
+            exit 1
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: success()
+        with:
+          name: m2-login-sanitized
+          path: client/login-sanitized.log
+          retention-days: 1
+          if-no-files-found: error
