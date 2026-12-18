@@ -215,3 +215,6 @@ In alternativa il run live contro il server reale è la prova empirica finale.
    la porta non risponda più.
 7. Annotare in questo file URL del run, SHA, versioni Swift/Xcode, numero test,
    esito live e righe rilevanti (già sanificate).
+
+## Evidenza CI (lead)
+Run https://github.com/AndreaLestingi/PokeCubeMobile/actions/runs/50404438414 (main, 6ddf957, macos-15): `Tests run=51; failed=0; swift exit=0`. Il primo run (50404141921, 6dfa4e0) aveva 1 fallimento: `testSignedHexBoundaries`, causato da un'aspettativa errata nel test (2^152 = "1" + 38 zeri esadecimali, il test ne aspettava 36); implementazione corretta, test fixato dal lead. Join dal vivo NON ancora eseguito.
