@@ -1,0 +1,41 @@
+{
+  "manual_usage_max_age_minutes": 15,
+  "weekly_cumulative_caps": [
+    15,
+    30,
+    45,
+    60,
+    75,
+    85,
+    95
+  ],
+  "session": {
+    "throttle_at": 40,
+    "new_work_stop_at": 60,
+    "emergency_at": 85,
+    "hard_stop": 95
+  },
+  "weekly_split": {
+    "claude": {
+      "opus": 60,
+      "sonnet": 20,
+      "reserve": 20
+    },
+    "codex": {
+      "implementation": 65,
+      "review": 15,
+      "reserve": 20
+    }
+  },
+  "concurrency": {
+    "orchestrator": 1,
+    "workers": 1
+  },
+  "paid_overage": false,
+  "maintenance_split": {
+    "features": 45,
+    "compatibility": 25,
+    "tests_review": 15,
+    "reserve": 15
+  }
+}

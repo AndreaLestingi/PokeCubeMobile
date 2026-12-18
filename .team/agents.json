@@ -1,0 +1,54 @@
+{
+  "orchestrator": {
+    "provider": "claude",
+    "model": "claude-sonnet-5-5"
+  },
+  "workers": {
+    "platform-research": {
+      "provider": "codex",
+      "phase": 0
+    },
+    "runtime-engineer": {
+      "provider": "codex",
+      "phase": 1
+    },
+    "graphics-engineer": {
+      "provider": "codex",
+      "phase": 1
+    },
+    "ios-engineer": {
+      "provider": "claude",
+      "phase": 1
+    },
+    "compatibility-engineer": {
+      "provider": "claude",
+      "phase": 1
+    },
+    "qa-engineer": {
+      "provider": "claude",
+      "phase": 1
+    },
+    "code-reviewer": {
+      "provider": "codex",
+      "phase": 1
+    },
+    "upstream-monitor": {
+      "provider": "claude",
+      "phase": 1,
+      "model": "claude-sonnet-5-5",
+      "model_env": "SONNET_MODEL"
+    },
+    "migration-engineer": {
+      "provider": "codex",
+      "phase": 1
+    }
+  },
+  "models": {
+    "claude": "claude-opus-5-5",
+    "codex": "gpt-6-astra"
+  },
+  "model_env": {
+    "claude": "OPUS_MODEL",
+    "codex": "ASTRA_MODEL"
+  }
+}

@@ -1,0 +1,6 @@
+.team/state/
+.team/worktrees/
+.env
+*.xcuserstate
+.DS_Store
+__pycache__/
