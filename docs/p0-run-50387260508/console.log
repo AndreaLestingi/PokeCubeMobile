@@ -1,0 +1,6 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-18 21:05:30.805 Df P0Hello[6562:5e42] (Foundation) P0_HELLO_WORLD
+2026-12-18 21:06:15.216 Df P0Hello[7790:6bc7] (Foundation) P0_HELLO_WORLD
+2026-12-18 21:06:22.018 Df P0Hello[8139:6f10] (Foundation) P0_HELLO_WORLD
+2026-12-18 21:06:33.880 Df log[8596:0] [com.apple.log:] log run noninteractively, parent: 2454 (launchd_sim), args: 'log' 'show' '--last' '10m' '--style' 'compact' '--predicate' 'eventMessage CONTAINS "P0_HELLO_WORLD"'

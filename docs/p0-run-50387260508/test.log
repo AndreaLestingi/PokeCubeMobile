@@ -1,0 +1,49 @@
+Command line invocation:
+    /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/xcodebuild -project P0Hello.xcodeproj -scheme P0Hello -destination "platform=iOS Simulator,id=EFD52256-8A22-4ECF-8640-88387C430A1E" -derivedDataPath /Users/runner/work/PokeCubeMobile/PokeCubeMobile/examples/hello-ios/DerivedData CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO -resultBundlePath /Users/runner/work/PokeCubeMobile/PokeCubeMobile/examples/hello-ios/evidence/Hello.xcresult test-without-building
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
+Writing result bundle at path:
+	/Users/runner/work/PokeCubeMobile/PokeCubeMobile/examples/hello-ios/evidence/Hello.xcresult
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:EFD52256-8A22-4ECF-8640-88387C430A1E, OS:18.5, name:P0Hello }
+{ platform:iOS Simulator, arch:x86_64, id:EFD52256-8A22-4ECF-8640-88387C430A1E, OS:18.5, name:P0Hello }
+2026-12-18 21:05:57.605859+0000 P0HelloUITests-Runner[7556:26784] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2026-12-18 21:06:08.095.
+Test Suite 'P0HelloUITests.xctest' started at 2026-12-18 21:06:08.118.
+Test Suite 'HelloUITests' started at 2026-12-18 21:06:08.118.
+Test Case '-[P0HelloUITests.HelloUITests testHelloWorldVisible]' started.
+    t =     0.00s Start Test at 2026-12-18 21:06:08.119
+    t =     0.68s Set Up
+    t =     0.70s Open org.pokecubemobile.p0hello
+    t =     0.70s     Launch org.pokecubemobile.p0hello
+    t =     0.70s         Terminate org.pokecubemobile.p0hello:6562
+    t =     5.77s         Setting up automation session
+    t =     6.98s         Wait for org.pokecubemobile.p0hello to idle
+    t =     8.31s Waiting 10.0s for "hello-world" StaticText to exist
+    t =     9.37s     Checking `Expect predicate `existsNoRetry == 1` for object "hello-world" StaticText`
+    t =     9.37s         Checking existence of `"hello-world" StaticText`
+    t =     9.49s Find the "hello-world" StaticText
+    t =     9.52s Find the Target Application 'org.pokecubemobile.p0hello'
+    t =     9.69s Added attachment named 'Screenshot of Target Application 'org.pokecubemobile.p0hello'.png'
+    t =     9.69s Tear Down
+Test Case '-[P0HelloUITests.HelloUITests testHelloWorldVisible]' passed (9.939 seconds).
+Test Suite 'HelloUITests' passed at 2026-12-18 21:06:18.058.
+	 Executed 1 test, with 0 failures (0 unexpected) in 9.939 (9.939) seconds
+Test Suite 'P0HelloUITests.xctest' passed at 2026-12-18 21:06:18.058.
+	 Executed 1 test, with 0 failures (0 unexpected) in 9.939 (9.940) seconds
+Test Suite 'All tests' passed at 2026-12-18 21:06:18.058.
+	 Executed 1 test, with 0 failures (0 unexpected) in 9.939 (9.963) seconds
+2026-12-18 21:06:18.845 xcodebuild[6597:24222] [MT] IDETestOperationsObserverDebug: 40.885 elapsed -- Testing started completed.
+2026-12-18 21:06:18.845 xcodebuild[6597:24222] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-18 21:06:18.845 xcodebuild[6597:24222] [MT] IDETestOperationsObserverDebug: 40.885 sec, +40.885 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/PokeCubeMobile/PokeCubeMobile/examples/hello-ios/evidence/Hello.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

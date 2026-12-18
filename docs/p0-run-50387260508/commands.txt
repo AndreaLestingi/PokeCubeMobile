@@ -1,0 +1,22 @@
+sw_vers 
+xcode-select -p 
+xcodebuild -version 
+xcrun simctl list runtimes 
+swift --version 
+curl --fail --location --output /Users/runner/work/PokeCubeMobile/PokeCubeMobile/examples/hello-ios/evidence/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip 
+shasum -a 256 /Users/runner/work/PokeCubeMobile/PokeCubeMobile/examples/hello-ios/evidence/xcodegen.zip 
+unzip -q /Users/runner/work/PokeCubeMobile/PokeCubeMobile/examples/hello-ios/evidence/xcodegen.zip -d /Users/runner/work/PokeCubeMobile/PokeCubeMobile/examples/hello-ios/evidence/generator 
+/Users/runner/work/PokeCubeMobile/PokeCubeMobile/examples/hello-ios/evidence/generator/xcodegen/bin/xcodegen --version 
+/Users/runner/work/PokeCubeMobile/PokeCubeMobile/examples/hello-ios/evidence/generator/xcodegen/bin/xcodegen generate --spec project.yml 
+xcrun simctl create P0Hello com.apple.CoreSimulator.SimDeviceType.iPhone-16 com.apple.CoreSimulator.SimRuntime.iOS-18-5 
+xcrun simctl boot EFD52256-8A22-4ECF-8640-88387C430A1E 
+xcrun simctl bootstatus EFD52256-8A22-4ECF-8640-88387C430A1E -b 
+xcodebuild -project P0Hello.xcodeproj -scheme P0Hello -destination platform=iOS\ Simulator\,id=EFD52256-8A22-4ECF-8640-88387C430A1E -derivedDataPath /Users/runner/work/PokeCubeMobile/PokeCubeMobile/examples/hello-ios/DerivedData CODE_SIGNING_ALLOWED=NO build-for-testing 
+xcrun simctl install EFD52256-8A22-4ECF-8640-88387C430A1E DerivedData/Build/Products/Debug-iphonesimulator/P0Hello.app 
+xcrun simctl launch EFD52256-8A22-4ECF-8640-88387C430A1E org.pokecubemobile.p0hello 
+xcodebuild -project P0Hello.xcodeproj -scheme P0Hello -destination platform=iOS\ Simulator\,id=EFD52256-8A22-4ECF-8640-88387C430A1E -derivedDataPath /Users/runner/work/PokeCubeMobile/PokeCubeMobile/examples/hello-ios/DerivedData CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO -resultBundlePath /Users/runner/work/PokeCubeMobile/PokeCubeMobile/examples/hello-ios/evidence/Hello.xcresult test-without-building 
+xcrun simctl launch --terminate-running-process EFD52256-8A22-4ECF-8640-88387C430A1E org.pokecubemobile.p0hello 
+xcrun simctl io EFD52256-8A22-4ECF-8640-88387C430A1E screenshot /Users/runner/work/PokeCubeMobile/PokeCubeMobile/examples/hello-ios/evidence/screenshot.png 
+xcrun simctl spawn EFD52256-8A22-4ECF-8640-88387C430A1E log show --last 10m --style compact --predicate eventMessage\ CONTAINS\ \"P0_HELLO_WORLD\" 
+grep P0_HELLO_WORLD /Users/runner/work/PokeCubeMobile/PokeCubeMobile/examples/hello-ios/evidence/console.log 
+xcrun simctl shutdown EFD52256-8A22-4ECF-8640-88387C430A1E 

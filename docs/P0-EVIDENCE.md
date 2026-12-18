@@ -60,3 +60,15 @@ spesa prima di push/dispatch manuali. Fermarsi se serve pagamento. Dopo il run
 registrare qui URL, commit, versioni effettive ed exit-codes.txt; verificare build,
 launch, marker P0_HELLO_WORLD, screenshot e xcresult. Nessun retry automatico.
 Accettazione ancora bloccata dal run reale e dalla validazione owner.
+
+## Run reale su GitHub Actions — 2026-12-18 (P0-002)
+
+Run: https://github.com/AndreaLestingi/PokeCubeMobile/actions/runs/50387260508 — commit 87d1bfcbf258ecee5f72b4becfe72a426316155e — runner macos-15, image 20261215.0602.1. Esito job: success. File in `docs/p0-run-50387260508/` (artifact `p0-ios-50387260508-1`, esaminato dal lead; xcresult e binari XcodeGen non copiati nel repo).
+
+Versioni effettive: macOS 15.8.3 (24H241), Xcode 16.4 (16F6), Apple Swift 6.1.2, XcodeGen 2.44.1 (sha256 a2e905fb…1b73), simulator iPhone 16 con runtime iOS 18.5 (22F77).
+
+Exit code: tutti 0 (sw_vers, xcode-select, xcode-version, runtimes, swift-version, download, archive-hash, unpack, generator-version, generate, create, boot, bootstatus, build, install, launch, test, relaunch, screenshot, console, marker, shutdown; script_exit=0).
+
+Verificato: build-for-testing `TEST BUILD SUCCEEDED`; install e launch del bundle org.pokecubemobile.p0hello (pid 6562); marker `P0_HELLO_WORLD` presente nel log unificato (3 lanci); test UI `testHelloWorldVisible` passed, 1 test 0 failure; `screenshot.png` 1179x2556 mostra "Hello World" su iPhone 16 simulato.
+
+Limiti: solo simulatore su runner macOS ospitato (non emulazione su Windows); nessuna firma, device fisico, debug LLDB interattivo né prestazioni GPU; label runner non immutabile; hash XcodeGen registrato ma non verificato a priori; un solo run.
