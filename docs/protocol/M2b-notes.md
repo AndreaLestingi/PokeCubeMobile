@@ -218,3 +218,6 @@ In alternativa il run live contro il server reale è la prova empirica finale.
 
 ## Evidenza CI (lead)
 Run https://github.com/AndreaLestingi/PokeCubeMobile/actions/runs/50404438414 (main, 6ddf957, macos-15): `Tests run=51; failed=0; swift exit=0`. Il primo run (50404141921, 6dfa4e0) aveva 1 fallimento: `testSignedHexBoundaries`, causato da un'aspettativa errata nel test (2^152 = "1" + 38 zeri esadecimali, il test ne aspettava 36); implementazione corretta, test fixato dal lead. Join dal vivo NON ancora eseguito.
+
+## Primo run dal vivo (lead) — 2026-12-18
+Run https://github.com/AndreaLestingi/PokeCubeMobile/actions/runs/50404887123 (workflow_dispatch, c100be5). Log sanificato: `profile ok: 57aa285b` poi `join failed: transport connect`. Esito: **catena di login Microsoft -> Xbox -> XSTS -> Minecraft -> profilo VERIFICATA dal vivo** (UUID corrisponde all'account in whitelist); **connessione TCP al server NON riuscita** dal runner (nessun tentativo visibile nel log del server). Controlli locali: server in ascolto su 0.0.0.0:25570, firewall Windows con regole in ingresso per java.exe, IP pubblico = IP indicato dall'owner, raggiungibile dalla LAN; non raggiungibile dall'IP pubblico dal PC stesso (test hairpin, non conclusivo). Causa probabile: inoltro porta sul router assente/errato o blocco in ingresso del provider. Join/chunk NON ancora provati.
