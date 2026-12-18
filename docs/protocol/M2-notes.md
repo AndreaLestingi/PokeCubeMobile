@@ -89,3 +89,6 @@ Nessuna rete nei test. Il run precedente M2-001 (16 test verdi) non valida M2-00
 Accettazione M2-002 ancora pendente: serve un vero run CI della nuova revisione.
 Live, compatibilità account e policy Microsoft/Xbox non ancora verificati.
 Reflection, class loading, JNI e AOT/interprete non coinvolti in questo task.
+
+## Evidenza CI (lead) â€” M2-002
+Run https://github.com/AndreaLestingi/PokeCubeMobile/actions/runs/50399498990 (main, 4624bd3, macos-15): job success; annotazione `Tests run=20; failed=0; swift exit=0` (8 M1 + 12 auth). Login dal vivo NON eseguito.
