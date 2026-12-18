@@ -1,4 +1,4 @@
-# M1-001 — Offline protocol core (Swift package) for Minecraft Java 1.21.1, protocol 767
+# M1-002 — Offline protocol core (Swift package) for Minecraft Java 1.21.1, protocol 767
 Role: runtime-engineer
 Note: first implementation task (P1, M1). Original code only, synthetic fixtures only. No network, no accounts, no real server, no game assets, no copied code or tables.
 Goal: a small, dependency-free (or pinned) Swift package `PokeCubeProtocol` that parses/serializes the low-level protocol pieces and the minimal handshake/status/login packets, with strict bounds and tests that run on GitHub-hosted macOS.
