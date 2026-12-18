@@ -124,3 +124,6 @@ richiedono naturalmente GitHub. Nessun dispatch eseguito da questo worker.
 Owner/lead: revisionare diff e limiti, eseguire CI reale e valutare eventuali
 errori di compilazione/import C prima del merge. Anche un run macOS positivo
 non prova esecuzione iOS/device, compatibilita' server o prestazioni.
+
+## Evidenza CI (aggiunta dal lead)
+Run https://github.com/AndreaLestingi/PokeCubeMobile/actions/runs/50397381399 (branch main, commit 8724a3e, macos-15, Xcode 16.4): job success; annotazione `Tests run=8; failed=0; swift exit=0`; artifact `m1-tests-50397381399-1` (log). Letto via API pubblica: annotazioni e stato; il log completo non e' stato ispezionato dal lead. Copertura limitata ai test elencati nel pacchetto (8 XCTest); nessuna prova su iOS/device, nessun server, RSA non implementato.
